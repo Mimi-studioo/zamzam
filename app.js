@@ -144,6 +144,7 @@ function ic(name, size){ size=size||22; return '<svg width="'+size+'" height="'+
 
 const TILES = [
   {r:'wird',          ic:'calendar',  lbl:'وردي اليومي', sub:'مهام يومك بالصح'},
+  {r:'prayer',        ic:'bell',      lbl:'مواعيد الصلاة', sub:'حسب موقعك'},
   {r:'adhkar-sabah',  ic:'sun',       lbl:'أذكار الصباح'},
   {r:'adhkar-masaa',  ic:'moon',      lbl:'أذكار المساء'},
   {r:'quran-read',    ic:'book',      lbl:'ورد القراءة', sub:'المصحف كامل أوفلاين'},
@@ -485,7 +486,7 @@ function renderAdhkar(kind){
         const bonusKey = adhkarDoneKey(kind)+':bonus';
         if(!store.get(bonusKey,false)){ store.set(bonusKey,true); addPoints(20,'إتمام '+title); }
       }
-      renderAdhkar(kind);
+      const y = window.scrollY; renderAdhkar(kind); window.scrollTo(0, y);
     };
   });
   document.getElementById('reset-dhikr').onclick = ()=>{ store.set(adhkarDoneKey(kind), {}); renderAdhkar(kind); };
@@ -1183,6 +1184,8 @@ function route(){
       else h(`<a class="back" href="#home">${ic('back',16)} الرئيسية</a><div class="notice" style="margin-top:14px">الصفحة دي جاية في التحديث الجاي إن شاء الله.</div>`);
       break;
     case 'tasbih': renderTasbih(); break;
+    case 'prayer': renderPrayer(); break;
+    case 'prayer-adhan': renderPrayer(); if(window.pAutoAdhan) pAutoAdhan(); break;
     default: renderHome();
   }
 }
@@ -1243,6 +1246,7 @@ fetch('quran-full.json').then(r=>r.json()).then(q=>{
     location.reload();
   };
 });
+window.ZAMZ = {store, h, ic, toast, esc};
 window.addEventListener('hashchange', route);
 
 /* ---------- auto-update: users get new content/features without reinstalling ----------
