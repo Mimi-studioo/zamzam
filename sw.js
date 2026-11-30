@@ -1,5 +1,5 @@
 const VERSION = 'v2';
-const SHELL = 'zamzam-shell-v40';
+const SHELL = 'zamzam-shell-v41';
 // Content data files update independently: network-first so users get new content
 // as soon as it is published, with cache fallback when offline.
 const CONTENT_FILES = ['content.js', 'stories-data.js', 'stories-data.js', 'quran-full.json', 'tafsir-1-14.json', 'tafsir-15-39.json', 'tafsir-40-94.json', 'tafsir-95-114.json'];
@@ -8,7 +8,7 @@ const SHELL_FILES = [
   'extra.js',
   'extra.css',
   '2-moon.jpg',
-  'mushaf.js', 'mushaf.css', 'push.js', 'icon-maskable-512.png',
+  'mushaf.js', 'mushaf.css', 'push.js', 'prayer.js', 'icon-maskable-512.png',
   'sheikh-afs.jpg',
   'sheikh-naina.jpg',
   'lesson-1.jpg',
@@ -116,7 +116,7 @@ self.addEventListener("push", (event) => {
         badge: "icon-192.png",
         dir: "rtl",
         lang: "ar",
-        data: { url: data.url || "./" },
+        data: { url: /^زمزم \| /.test(title) ? "./#prayer-adhan" : (data.url || "./"), prayer: /^زمزم \| /.test(title) },
       })
       .catch(() =>
         // Absolute last resort: still show something, never go silent.
@@ -134,6 +134,7 @@ self.addEventListener("notificationclick", (event) => {
       .then((list) => {
         for (const client of list) {
           if ("focus" in client) {
+            if (event.notification.data && event.notification.data.prayer) { try { client.postMessage({ type: "adhan" }); } catch (e) {} }
             client.navigate(target);
             return client.focus();
           }
