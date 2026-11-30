@@ -80,3 +80,13 @@
   .zx-ayah-text{font-size:22px}
   .zx-ring-c b{font-size:26px}
 }
+
+/* v41: no double-tap zoom on buttons/counters */
+button,.btn,.count-btn,.card,a,[data-t],[data-dhikr],.tasbih-btn,#tasbih-tap{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.adhan-bar{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:18px;background:rgba(20,20,24,.92);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.adhan-tap{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.6)}
+.pr-card .pr-row{display:flex;justify-content:space-between;align-items:center;padding:10px 6px;border-bottom:1px solid rgba(255,255,255,.08);font-size:17px}
+.pr-card .pr-row:last-of-type{border-bottom:none}
+.pr-card .pr-row.pr-next{background:rgba(255,255,255,.10);border-radius:12px;font-weight:800}
+.pr-next-box{text-align:center;margin:10px 0 6px}
+.pr-count{font-size:34px;font-weight:800;letter-spacing:1px;direction:ltr;font-variant-numeric:tabular-nums}
