@@ -113,19 +113,19 @@ function renderPrayer(){
   const cityTxt = loc && (loc.city || (loc.lat!=null? 'موقعك الحالي' : ''));
   h(`<a class="back" href="#home">${ic('back',16)} الرئيسية</a>
     <h2 class="page-title">${ic('moon')} مواعيد الصلاة</h2>
-    <div id="prayer-body"><div class="card"><div class="muted">${loc? 'بنجيب المواعيد…' : 'اختاري مكانك عشان نعرض مواعيد الصلاة بتاعتك.'}</div></div></div>
+    <div id="prayer-body"><div class="card"><div class="muted">${loc? 'بنجيب المواعيد…' : 'اختار مكانك عشان نعرض مواعيد الصلاة بتاعتك.'}</div></div></div>
     ${ADHAN_ENABLED? `<div class="card" id="adhan-card"><h3>الأذان</h3>
-      <div class="muted" style="line-height:1.9">شغّلي الأذان، وعند كل صلاة هيوصلك إشعار، ولما تضغطي عليه التطبيق يفتح ويشغّل الأذان على طول (لو الجهاز سمح بالصوت التلقائي هيشتغل لوحده، لو لأ هتضغطي زرار واحد).</div>
+      <div class="muted" style="line-height:1.9">شغّل الأذان، وعند كل صلاة هيوصلك إشعار، ولما تضغط عليه التطبيق يفتح ويشغّل الأذان على طول (لو الجهاز سمح بالصوت التلقائي هيشتغل لوحده، لو لأ هتضغط زرار واحد).</div>
       <div class="audio-row" style="flex-wrap:wrap;gap:8px">
         <button class="btn teal" id="adhan-toggle">تشغيل الأذان</button>
-        <button class="btn" id="adhan-test">▶ جرّبي الأذان</button>
+        <button class="btn" id="adhan-test">▶ جرّب الأذان</button>
       </div>
       <div class="muted" id="adhan-status" style="font-size:12px;margin-top:6px"></div>
     </div>`:''}
     <div class="card" id="prayer-loc-card"><h3>المكان وطريقة الحساب</h3>
-      <div class="muted" style="line-height:1.9">المواعيد بتتحسب حسب مكان كل شخص. ممكن تسمحي للتطبيق بتحديد موقعك، أو اكتبي المدينة والدولة.</div>
+      <div class="muted" style="line-height:1.9">المواعيد بتتحسب حسب مكان كل شخص. ممكن تسمح للتطبيق بتحديد موقعك، أو اكتب المدينة والدولة.</div>
       <div class="audio-row" style="flex-wrap:wrap;gap:8px">
-        <button class="btn teal" id="pr-geo">استخدمي موقعي</button>
+        <button class="btn teal" id="pr-geo">استخدم موقعي</button>
       </div>
       <div class="audio-row" style="flex-wrap:wrap;gap:8px">
         <input id="pr-city" class="search-box" maxlength="60" placeholder="المدينة" value="${esc(loc&&loc.city||'')}" />
@@ -137,7 +137,7 @@ function renderPrayer(){
       <div class="muted" id="pr-status" style="font-size:12px;margin-top:6px"></div>
     </div>
     <div class="muted" style="font-size:12px;line-height:1.9;margin:6px 4px 20px">المواعيد من موقع AlAdhan (aladhan.com) وبتتحفظ على جهازك فتفتح من غير نت. </div>
-    ${ADHAN_ENABLED? `<div class="muted" style="font-size:12px;line-height:1.9;margin:0 4px 20px">تنبيهات الصلوات بتتشغّل من كارت "الأذان" فوق: اضغطي "تشغيل الأذان".<br><button class="btn" id="pr-goto-adhan" style="margin-top:6px">↑ روحي لتشغيل الأذان</button></div>`:''}`);
+    ${ADHAN_ENABLED? `<div class="muted" style="font-size:12px;line-height:1.9;margin:0 4px 20px">تنبيهات الصلوات بتتشغّل من كارت "الأذان" فوق: اضغط "تشغيل الأذان".<br><button class="btn" id="pr-goto-adhan" style="margin-top:6px">↑ روح لتشغيل الأذان</button></div>`:''}`);
   const g=document.getElementById('pr-goto-adhan'); if(g) g.onclick=()=>{const c=document.getElementById('adhan-card'); if(c) c.scrollIntoView({behavior:'smooth',block:'start'});};
 
   const status = document.getElementById('pr-status');
@@ -147,7 +147,7 @@ function renderPrayer(){
     renderPrayerBody(nl);
   };
   document.getElementById('pr-geo').onclick = ()=>{
-    if(!navigator.geolocation){ status.textContent = 'المتصفح مش بيدعم تحديد الموقع، اكتبي المدينة والدولة.'; return; }
+    if(!navigator.geolocation){ status.textContent = 'المتصفح مش بيدعم تحديد الموقع، اكتب المدينة والدولة.'; return; }
     status.textContent = 'بنحدد موقعك…';
     navigator.geolocation.getCurrentPosition(pos=>{
       const nl = {lat:+pos.coords.latitude.toFixed(4), lon:+pos.coords.longitude.toFixed(4), city:'', country:''};
@@ -155,11 +155,11 @@ function renderPrayer(){
       methodEl.value = String(nl.method);
       status.textContent = 'تم تحديد موقعك ✓';
       saveLoc(nl);
-    }, ()=>{ status.textContent = 'مقدرناش نحدد الموقع (الإذن اترفض أو مش متاح). اكتبي المدينة والدولة.'; }, {timeout: 12000, maximumAge: 600000});
+    }, ()=>{ status.textContent = 'مقدرناش نحدد الموقع (الإذن اترفض أو مش متاح). اكتب المدينة والدولة.'; }, {timeout: 12000, maximumAge: 600000});
   };
   document.getElementById('pr-save').onclick = ()=>{
     const city = document.getElementById('pr-city').value.trim(), country = document.getElementById('pr-country').value.trim();
-    if(!city || !country){ status.textContent = 'اكتبي المدينة والدولة الاتنين.'; return; }
+    if(!city || !country){ status.textContent = 'اكتب المدينة والدولة الاتنين.'; return; }
     const nl = {lat:null, lon:null, city, country};
     nl.method = pDefaultMethod(nl);
     methodEl.value = String(nl.method);
@@ -168,7 +168,7 @@ function renderPrayer(){
   };
   methodEl.onchange = ()=>{
     const cur = pGetLoc();
-    if(!cur){ status.textContent = 'اختاري المكان الأول.'; return; }
+    if(!cur){ status.textContent = 'اختار المكان الأول.'; return; }
     cur.method = +methodEl.value; saveLoc(cur);
   };
   if(loc) renderPrayerBody(loc);
@@ -181,7 +181,7 @@ async function renderPrayerBody(loc){
   body.innerHTML = `<div class="card"><div class="muted">بنجيب المواعيد…</div></div>`;
   const first = await pGetMonth(loc, new Date().getFullYear(), new Date().getMonth()+1);
   if(!first){
-    body.innerHTML = `<div class="card"><div class="muted" style="line-height:1.9">مقدرناش نجيب المواعيد دلوقتي. اتأكدي إن النت شغال وجربي تاني، أو تأكدي من اسم المدينة والدولة.</div></div>`;
+    body.innerHTML = `<div class="card"><div class="muted" style="line-height:1.9">مقدرناش نجيب المواعيد دلوقتي. اتأكد إن النت شغال وجرب تاني، أو تأكد من اسم المدينة والدولة.</div></div>`;
     return;
   }
   const tz = first[0] && first[0].tz;
@@ -273,7 +273,7 @@ async function pAutoAdhan(){
   if(document.getElementById('adhan-tap')) return;
   // the device blocked sound without a tap (normal on iPhone): one tap starts it
   const ov = document.createElement('div'); ov.id = 'adhan-tap'; ov.className = 'adhan-tap';
-  ov.innerHTML = '<div class="card" style="text-align:center"><h3>حان وقت الصلاة</h3><div class="muted" style="margin-bottom:10px">اضغطي لتشغيل الأذان</div><button class="btn teal" id="adhan-tap-play">▶ شغّلي الأذان</button> <button class="btn" id="adhan-tap-close">إغلاق</button></div>';
+  ov.innerHTML = '<div class="card" style="text-align:center"><h3>حان وقت الصلاة</h3><div class="muted" style="margin-bottom:10px">اضغط لتشغيل الأذان</div><button class="btn teal" id="adhan-tap-play">▶ شغّل الأذان</button> <button class="btn" id="adhan-tap-close">إغلاق</button></div>';
   document.body.appendChild(ov);
   document.getElementById('adhan-tap-play').onclick = ()=>{ pPlayAdhan(); };
   document.getElementById('adhan-tap-close').onclick = ()=>ov.remove();
@@ -281,13 +281,13 @@ async function pAutoAdhan(){
 function pWireAdhanCard(){
   const tg = document.getElementById('adhan-toggle'); if(!tg) return;
   const st = document.getElementById('adhan-status');
-  const paint = ()=>{ const on = store.get('adhan-on', false); tg.textContent = on? 'إيقاف الأذان' : 'تشغيل الأذان'; tg.classList.toggle('teal', !on); st.textContent = on? 'الأذان شغال: هيوصلك إشعار عند كل صلاة.' : 'الأذان مقفول حاليًا، ومش هيوصلك إشعار. اضغطي "تشغيل الأذان" وسمحي بالإشعارات.'; };
+  const paint = ()=>{ const on = store.get('adhan-on', false); tg.textContent = on? 'إيقاف الأذان' : 'تشغيل الأذان'; tg.classList.toggle('teal', !on); st.textContent = on? 'الأذان شغال: هيوصلك إشعار عند كل صلاة.' : 'الأذان مقفول حاليًا، ومش هيوصلك إشعار. اضغط "تشغيل الأذان" وسمح بالإشعارات.'; };
   paint();
-  document.getElementById('adhan-test').onclick = async ()=>{ const ok = await pPlayAdhan(); if(!ok) st.textContent = 'الجهاز منع الصوت، جربي تاني.'; };
+  document.getElementById('adhan-test').onclick = async ()=>{ const ok = await pPlayAdhan(); if(!ok) st.textContent = 'الجهاز منع الصوت، جرب تاني.'; };
   tg.onclick = async ()=>{
     if(store.get('adhan-on', false)){ store.set('adhan-on', false); pStopAdhan(); paint(); toast('اتوقف الأذان'); return; }
     const loc = pGetLoc();
-    if(!loc){ st.textContent = 'اختاري مكانك الأول (استخدمي موقعي أو اكتبي المدينة والدولة).'; return; }
+    if(!loc){ st.textContent = 'اختار مكانك الأول (استخدم موقعي أو اكتب المدينة والدولة).'; return; }
     const P = window.ZamzamPush;
     if(!P || !P.pushSupported()){ st.textContent = 'الجهاز ده مش بيدعم الإشعارات. الأذان هيشتغل بس لما التطبيق يكون مفتوح.'; store.set('adhan-on', true); paint(); return; }
     if(/iP(hone|ad|od)/.test(navigator.userAgent) && !P.isInstalledPwa()){ st.textContent = 'على الآيفون لازم التطبيق يكون متثبت على الشاشة الرئيسية الأول (مشاركة ثم Add to Home Screen).'; return; }
@@ -298,12 +298,12 @@ function pWireAdhanCard(){
       const body = {prayers:{fajr:true,dhuhr:true,asr:true,maghrib:true,isha:true}, method: loc.method, timezone: (Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Cairo')};
       if(loc.lat!=null && loc.lon!=null){ body.lat = loc.lat; body.lon = loc.lon; } else { body.city = loc.city; body.country = loc.country; }
       const pr = await P.savePrayerPrefs(body);
-      if(!pr || pr.status !== 'saved'){ st.textContent = 'حصل خطأ في الحفظ، جربي تاني.'; tg.disabled = false; return; }
+      if(!pr || pr.status !== 'saved'){ st.textContent = 'حصل خطأ في الحفظ، جرب تاني.'; tg.disabled = false; return; }
       const pp = store.get('prayer-prefs', {}) || {};
       pp.prayers = body.prayers; pp.lat = loc.lat; pp.lon = loc.lon; pp.city = loc.city; pp.country = loc.country; store.set('prayer-prefs', pp);
       store.set('adhan-on', true); paint(); toast('اتفعّل الأذان ✓');
     }catch(e){
-      st.textContent = (e && e.name==='NotAllowedError')? 'الإذن اترفض. فعّلي الإشعارات من إعدادات الجهاز وجربي تاني.' : 'مفيش اتصال، جربي تاني.';
+      st.textContent = (e && e.name==='NotAllowedError')? 'الإذن اترفض. فعّل الإشعارات من إعدادات الجهاز وجرب تاني.' : 'مفيش اتصال، جرب تاني.';
     }
     tg.disabled = false;
   };
