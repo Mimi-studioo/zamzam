@@ -1911,7 +1911,7 @@ const CONTENT = {
    "on": false,
    "start": "",
    "end": "",
-   "banner": "عام هجري سعيد — كل عام وانتي بخير",
+   "banner": "عام هجري سعيد — كل عام وأنتم بخير",
    "accent": "#8fb8ff",
    "duas": []
   },
