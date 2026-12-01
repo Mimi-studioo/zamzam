@@ -137,14 +137,14 @@
         '<div class="zmf-aod-ref">' + esc(cleanName(s.name)) + ' — الآية ' + item[1] + '</div>' +
         '<div class="zmf-aod-tafsir-wrap">' + tafsirBlockHtml(item[0], item[1], true) + '</div>' +
         '<div class="zmf-aod-btn"><button type="button" class="btn primary" data-ms="' + item[0] + '" data-ma="' + item[1] + '">' +
-          ic('book', 16) + ' افتحي السورة</button></div>' +
+          ic('book', 16) + ' افتح السورة</button></div>' +
       '</div>';
   }
 
   function tafsirBlockHtml(surahNum, ayahNum, pending) {
     return '<div class="zmf-tafsir' + (pending ? ' pending' : '') + '" data-k="' + surahNum + ':' + ayahNum + '">' +
       '<span class="zmf-tafsir-label">' + ic('book', 13) + ' التفسير الميسر' +
-        '<span class="zmf-more">دوسي للمزيد</span></span>' +
+        '<span class="zmf-more">دوس للمزيد</span></span>' +
       '<p>يُحمَّل التفسير…</p></div>';
   }
 
@@ -170,7 +170,7 @@
     var html = '<div class="zmf">' +
       aodCardHtml() +
       '<div class="zmf-search">' + ic('search', 19) +
-        '<input type="search" class="zmf-input" placeholder="دوّري في آيات المصحف أو اسم سورة…" aria-label="بحث في المصحف" value="' + esc(lastQuery) + '">' +
+        '<input type="search" class="zmf-input" placeholder="دوّر في آيات المصحف أو اسم سورة…" aria-label="بحث في المصحف" value="' + esc(lastQuery) + '">' +
         '<button type="button" class="zmf-clear' + (lastQuery ? ' on' : '') + '" aria-label="مسح البحث">' + ic('close', 16) + '</button>' +
       '</div>' +
       '<div class="zmf-results" hidden></div>' +
@@ -346,7 +346,7 @@
         DATA = q;
         renderHome();
       }).catch(function () {
-        root.innerHTML = '<div class="zmf"><div class="notice zmf-note">حصلت مشكلة في تحميل المصحف. افتحي الصفحة تاني لما يكون فيه اتصال.</div></div>';
+        root.innerHTML = '<div class="zmf"><div class="notice zmf-note">حصلت مشكلة في تحميل المصحف. افتح الصفحة تاني لما يكون فيه اتصال.</div></div>';
       });
     },
     // Optional deep link: ZamzamMushaf.open(2, 255)
