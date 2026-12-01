@@ -5,7 +5,7 @@
 // ============================================================
 
 const PUSH_SERVER = "https://zamzam-push.zamzam-push.workers.dev";
-const APP_VERSION = "v42"; // bump with each release
+const APP_VERSION = "v43"; // bump with each release
 
 // ---------- device identity ----------
 function getDeviceId() {
