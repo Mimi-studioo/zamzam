@@ -90,3 +90,4 @@ button,.btn,.count-btn,.card,a,[data-t],[data-dhikr],.tasbih-btn,#tasbih-tap{tou
 .pr-card .pr-row.pr-next{background:rgba(255,255,255,.10);border-radius:12px;font-weight:800}
 .pr-next-box{text-align:center;margin:10px 0 6px}
 .pr-count{font-size:34px;font-weight:800;letter-spacing:1px;direction:ltr;font-variant-numeric:tabular-nums}
+#adhan-card{scroll-margin-top:80px}
