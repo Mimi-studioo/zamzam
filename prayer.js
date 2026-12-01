@@ -136,7 +136,9 @@ function renderPrayer(){
       <select id="pr-method" class="search-box" style="width:100%">${PRAYER_METHODS.map(m=>`<option value="${m.id}" ${loc&&loc.method===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}</select>
       <div class="muted" id="pr-status" style="font-size:12px;margin-top:6px"></div>
     </div>
-    <div class="muted" style="font-size:12px;line-height:1.9;margin:6px 4px 20px">المواعيد من موقع AlAdhan (aladhan.com) وبتتحفظ على جهازك فتفتح من غير نت. تنبيهات الصلوات بتتظبط من الإعدادات.</div>`);
+    <div class="muted" style="font-size:12px;line-height:1.9;margin:6px 4px 20px">المواعيد من موقع AlAdhan (aladhan.com) وبتتحفظ على جهازك فتفتح من غير نت. </div>
+    ${ADHAN_ENABLED? `<div class="muted" style="font-size:12px;line-height:1.9;margin:0 4px 20px">تنبيهات الصلوات بتتشغّل من كارت "الأذان" فوق: اضغطي "تشغيل الأذان".<br><button class="btn" id="pr-goto-adhan" style="margin-top:6px">↑ روحي لتشغيل الأذان</button></div>`:''}`);
+  const g=document.getElementById('pr-goto-adhan'); if(g) g.onclick=()=>{const c=document.getElementById('adhan-card'); if(c) c.scrollIntoView({behavior:'smooth',block:'start'});};
 
   const status = document.getElementById('pr-status');
   const methodEl = document.getElementById('pr-method');
@@ -279,7 +281,7 @@ async function pAutoAdhan(){
 function pWireAdhanCard(){
   const tg = document.getElementById('adhan-toggle'); if(!tg) return;
   const st = document.getElementById('adhan-status');
-  const paint = ()=>{ const on = store.get('adhan-on', false); tg.textContent = on? 'إيقاف الأذان' : 'تشغيل الأذان'; tg.classList.toggle('teal', !on); st.textContent = on? 'الأذان شغال: هيوصلك إشعار عند كل صلاة.' : ''; };
+  const paint = ()=>{ const on = store.get('adhan-on', false); tg.textContent = on? 'إيقاف الأذان' : 'تشغيل الأذان'; tg.classList.toggle('teal', !on); st.textContent = on? 'الأذان شغال: هيوصلك إشعار عند كل صلاة.' : 'الأذان مقفول حاليًا، ومش هيوصلك إشعار. اضغطي "تشغيل الأذان" وسمحي بالإشعارات.'; };
   paint();
   document.getElementById('adhan-test').onclick = async ()=>{ const ok = await pPlayAdhan(); if(!ok) st.textContent = 'الجهاز منع الصوت، جربي تاني.'; };
   tg.onclick = async ()=>{
