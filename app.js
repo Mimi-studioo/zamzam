@@ -23,7 +23,7 @@ function addPoints(n, why){
   toast(`+${n} نقطة ${why? '— '+why : ''} ✓`);
   BADGES.forEach(b=>{
     const earned = store.get('badge:'+b.pts, false);
-    if(!earned && p>=b.pts){ store.set('badge:'+b.pts, true); setTimeout(()=>toast('مبروك! كسبتي وسام '+b.name), 1600); }
+    if(!earned && p>=b.pts){ store.set('badge:'+b.pts, true); setTimeout(()=>toast('مبروك! كسبت وسام '+b.name), 1600); }
   });
 }
 function renderPoints(){ const el=document.getElementById('points-badge'); if(el) el.innerHTML = ic('star',13)+' '+getPoints(); }
@@ -85,7 +85,7 @@ const player = {
     let src = url, offline = false;
     try{ const hit = await (await caches.open('zamzam-audio')).match(url);
       if(hit){ src = URL.createObjectURL(await hit.blob()); offline = true; } }catch(e){}
-    if(!offline && !navigator.onLine){ toast('السورة دي مش متحملة للأوفلاين — حمليها وانتي متصلة'); return; }
+    if(!offline && !navigator.onLine){ toast('السورة دي مش متحملة للأوفلاين — حمّلها وانت متصلة'); return; }
     this.current = n; this.offline = offline;
     this.el.src = src; this.el.loop = this.repeat;
     this.el.play().catch(()=>{});
@@ -162,7 +162,7 @@ const TILES = [
   {r:'settings',      ic:'gear',      lbl:'الإعدادات'},
   {r:'about',         ic:'info',      lbl:'حول التطبيق'}
 ];
-const FRIDAY_DEFAULT = 'يوم الجمعة: اقرأي سورة الكهف وأكثري من الصلاة على النبي ﷺ';
+const FRIDAY_DEFAULT = 'يوم الجمعة: اقرأ سورة الكهف وأكثر من الصلاة على النبي ﷺ';
 function dailyWird(){
   const items = CONTENT.duas.concat(CONTENT.sabah.map(x=>({cat:'ذكر', text:x.text})));
   const doy = Math.floor((Date.now() - new Date(new Date().getFullYear(),0,0)) / 86400000);
@@ -216,7 +216,7 @@ function renderWird(){
     }).join('') +
     `<div class="card enc-card"><div class="enc-heart">${ic('heart',30)}</div>
       <div style="font-size:20px;font-weight:800;margin-bottom:4px">${doneCount===4? 'ممتاز!':(doneCount>=2? 'أحسنتِ!':'بسم الله نبدأ')}</div>
-      <div class="muted">${doneCount===4? 'أنتِ على الطريق الصحيح — وردكِ كامل النهارده':(doneCount>0? 'كملتي '+doneCount+' من 4 — كل خطوة بتفرق':'اختاري أي مهمة تبدأي بيها يومكِ')}</div></div>
+      <div class="muted">${doneCount===4? 'أنت على الطريق الصحيح — وردك كامل النهارده':(doneCount>0? 'كملت '+doneCount+' من 4 — كل خطوة بتفرق':'اختار أي مهمة تبدأ بيها يومك')}</div></div>
     <div class="card wird-card"><div class="muted">${ic('moon',15)} ورد النهارده</div><div class="dhikr-text">${esc(w.text)}</div>
       <div style="margin-top:8px;text-align:left;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="ics-btn">${ic('calendar',15)} تنبيه يومي في كالندر الموبايل</button><button class="btn" id="push-btn">${ic('bell',15)} ذكّرني كل شويه</button></div><div class="muted" id="push-status" style="margin-top:6px;font-size:12px"></div></div>`);
   view.querySelectorAll('.day').forEach(el=> el.onclick=()=>{ wirdSel=el.dataset.day; renderWird(); });
@@ -235,7 +235,7 @@ function wirePushHero(){
   if(!btn||!st) return;
   const P=window.ZamzamPush;
   const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent||'');
-  const iosGuide='من Safari: زرار المشاركة (مربع فيه سهم لفوق) ← Add to Home Screen ← Add. وبعدين افتحي زمزم من الأيقونة الجديدة واضغطي تشغيل.';
+  const iosGuide='من Safari: زرار المشاركة (مربع فيه سهم لفوق) ← Add to Home Screen ← Add. وبعدين افتح زمزم من الأيقونة الجديدة واضغط تشغيل.';
   if(!P || !P.pushSupported() || (isIOS && !P.isInstalledPwa())){
     if(isIOS){
       st.textContent='على الآيفون الإشعارات بتشتغل من التطبيق المثبّت على الشاشة الرئيسية بس.';
@@ -267,7 +267,7 @@ function wirePushHero(){
       }
     }catch(e){
       btn.disabled=false;
-      st.textContent=(e && e.name==='NotAllowedError') ? 'الإذن اترفض — فعّلي الإشعارات من إعدادات الموقع وجربي تاني.' : 'حصل خطأ — جربي تاني كمان شوية.';
+      st.textContent=(e && e.name==='NotAllowedError') ? 'الإذن اترفض — فعّل الإشعارات من إعدادات الموقع وجرب تاني.' : 'حصل خطأ — جرب تاني كمان شوية.';
     }
   };
 }
@@ -281,12 +281,12 @@ async function wireWirdPush(){
   const setStatus = t => { if(st) st.textContent = t; };
   if(!P || !P.pushSupported()){
     btn.disabled = true;
-    setStatus('المتصفح ده مش بيدعم الإشعارات — استخدمي زرار الكالندر بدلها.');
+    setStatus('المتصفح ده مش بيدعم الإشعارات — استخدم زرار الكالندر بدلها.');
     return;
   }
   const isiOS = /iP(hone|ad|od)/.test(navigator.userAgent);
   if(isiOS && !P.isInstalledPwa()){
-    setStatus('على الآيفون الإشعارات بتشتغل لما التطبيق يتثبت على الشاشة الرئيسية: مشاركة ثم "Add to Home Screen" وبعدين افتحي الأيقونة واضغطي الزرار ده.');
+    setStatus('على الآيفون الإشعارات بتشتغل لما التطبيق يتثبت على الشاشة الرئيسية: مشاركة ثم "Add to Home Screen" وبعدين افتح الأيقونة واضغط الزرار ده.');
   }
   let on = !!store.get('wird-push-on', false);
   const paint = ()=>{ btn.innerHTML = (on? 'إيقاف التذكير' : 'ذكّرني كل شويه'); };
@@ -301,7 +301,7 @@ async function wireWirdPush(){
           setStatus('تمام، الإشعارات شغالة — هتوصلك تذكيرات الورد.');
           toast('اتفعلّت تذكيرات الورد');
         } else {
-          setStatus('المتصفح مش بيدعم الإشعارات هنا — جربي زرار الكالندر.');
+          setStatus('المتصفح مش بيدعم الإشعارات هنا — جرب زرار الكالندر.');
         }
       } else {
         await P.disable();
@@ -311,9 +311,9 @@ async function wireWirdPush(){
       }
     }catch(e){
       if(e && (e.name === 'NotAllowedError')){
-        setStatus('الإذن اترفض من المتصفح — فعّلي الإشعارات من إعدادات الموقع وجربي تاني.');
+        setStatus('الإذن اترفض من المتصفح — فعّل الإشعارات من إعدادات الموقع وجرب تاني.');
       } else {
-        setStatus('حصلت مشكلة في الاتصال بسيرفر التذكيرات — جربي تاني بعد شويه.');
+        setStatus('حصلت مشكلة في الاتصال بسيرفر التذكيرات — جرب تاني بعد شويه.');
       }
     }
     paint(); btn.disabled = false;
@@ -346,7 +346,7 @@ function exportWirdICS(){
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = 'zamzam-wird.ics';
   document.body.appendChild(a); a.click(); a.remove();
-  toast('اتنزّل ملف الكالندر — افتحيه ودوسي إضافة وهيفضل يفكرك حتى أوفلاين. بعد ٤٥ يوم ارجعي دوسي هنا تاني للتجديد.');
+  toast('اتنزّل ملف الكالندر — افتحه ودوس إضافة وهيفضل يفكرك حتى أوفلاين. بعد ٤٥ يوم ارجع دوس هنا تاني للتجديد.');
 }
 
 function renderHome(){
@@ -368,7 +368,7 @@ function renderHome(){
   const RC = 2*Math.PI*54;
   const nm = (window.ZamzamPush && ZamzamPush.getDeviceName && ZamzamPush.getDeviceName()) || '';
   h(`<div class="greet">السلام عليكِ${nm? ' يا '+esc(nm):' ورحمة الله'}<div class="greet-sub">${greet}، كيف حالكِ اليوم؟</div></div>` +
-    `<div class="card push-hero"><div class="push-hero-row"><span class="push-hero-ico">${ic('bell',20)}</span><div class="push-hero-txt">الإشعارات<div class="muted" id="push-hero-status">ذكّريني بالورد والأذكار على موبايلي</div></div><button class="btn primary" id="push-hero-btn">تشغيل</button></div></div>` +
+    `<div class="card push-hero"><div class="push-hero-row"><span class="push-hero-ico">${ic('bell',20)}</span><div class="push-hero-txt">الإشعارات<div class="muted" id="push-hero-status">ذكّرني بالورد والأذكار على موبايلي</div></div><button class="btn primary" id="push-hero-btn">تشغيل</button></div></div>` +
     `<div class="card ring-card" id="ring-go">
       <div class="ring-wrap"><svg viewBox="0 0 120 120" width="106" height="106">
         <defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
@@ -376,7 +376,7 @@ function renderHome(){
         <circle cx="60" cy="60" r="54" class="ring-bg"/>
         <circle cx="60" cy="60" r="54" class="ring-fg" stroke-dasharray="${RC.toFixed(1)}" stroke-dashoffset="${(RC*(1-pct/100)).toFixed(1)}"/>
       </svg><div class="ring-num">${pct}%</div></div>
-      <div class="ring-info"><div style="font-size:18px;font-weight:800">من وردكِ اليوم</div>
+      <div class="ring-info"><div style="font-size:18px;font-weight:800">من وردك اليوم</div>
         <div class="muted" style="margin:4px 0 10px;font-size:13px">أذكار + قراءة + مهام اليوم</div>
         <button class="btn primary">متابعة الورد</button></div></div>` +
     (season? `<div class="card friday-card" style="text-align:center">${esc(season.banner)}</div>` : '') +
@@ -390,7 +390,7 @@ function renderHome(){
       <div class="muted">أذكار المساء: ${tp.m.got}/${tp.m.all}</div><div class="progress" style="margin:4px 0 8px"><i style="width:${tp.m.all? Math.round(tp.m.got/tp.m.all*100):0}%"></i></div>
       <div class="muted">تسبيح النهارده: ${tp.tasbihTotal} تسبيحة</div></div>` +
     (isFriday? `<div class="card friday-card">${esc(fridayText)}</div>` : '') +
-    (bm? `<div class="card resume-card" id="resume">${ic('book',15)} كمّلي قراءتك: <b>${esc(cleanName(surah(bm.s).name))}</b> — آية ${bm.a}</div>` : '') +
+    (bm? `<div class="card resume-card" id="resume">${ic('book',15)} كمّل قراءتك: <b>${esc(cleanName(surah(bm.s).name))}</b> — آية ${bm.a}</div>` : '') +
     ``);
   view.querySelectorAll('[data-go]').forEach(el=> el.onclick = ()=> location.hash = '#'+el.dataset.go);
   const rs = document.getElementById('resume');
@@ -410,12 +410,12 @@ async function wireWirdPush(){
   const setStatus = t => { if(st) st.textContent = t; };
   if(!P || !P.pushSupported()){
     btn.disabled = true;
-    setStatus('المتصفح ده مش بيدعم الإشعارات — استخدمي زرار الكالندر بدلها.');
+    setStatus('المتصفح ده مش بيدعم الإشعارات — استخدم زرار الكالندر بدلها.');
     return;
   }
   const isiOS = /iP(hone|ad|od)/.test(navigator.userAgent);
   if(isiOS && !P.isInstalledPwa()){
-    setStatus('على الآيفون الإشعارات بتشتغل لما التطبيق يتثبت على الشاشة الرئيسية: مشاركة ثم "Add to Home Screen" وبعدين افتحي الأيقونة واضغطي الزرار ده.');
+    setStatus('على الآيفون الإشعارات بتشتغل لما التطبيق يتثبت على الشاشة الرئيسية: مشاركة ثم "Add to Home Screen" وبعدين افتح الأيقونة واضغط الزرار ده.');
   }
   let on = !!store.get('wird-push-on', false);
   const paint = ()=>{ btn.innerHTML = (on? 'إيقاف التذكير' : 'ذكّرني كل شويه'); };
@@ -430,7 +430,7 @@ async function wireWirdPush(){
           setStatus('تمام، الإشعارات شغالة — هتوصلك تذكيرات الورد.');
           toast('اتفعلّت تذكيرات الورد');
         } else {
-          setStatus('المتصفح مش بيدعم الإشعارات هنا — جربي زرار الكالندر.');
+          setStatus('المتصفح مش بيدعم الإشعارات هنا — جرب زرار الكالندر.');
         }
       } else {
         await P.disable();
@@ -440,9 +440,9 @@ async function wireWirdPush(){
       }
     }catch(e){
       if(e && (e.name === 'NotAllowedError')){
-        setStatus('الإذن اترفض من المتصفح — فعّلي الإشعارات من إعدادات الموقع وجربي تاني.');
+        setStatus('الإذن اترفض من المتصفح — فعّل الإشعارات من إعدادات الموقع وجرب تاني.');
       } else {
-        setStatus('حصلت مشكلة في الاتصال بسيرفر التذكيرات — جربي تاني بعد شويه.');
+        setStatus('حصلت مشكلة في الاتصال بسيرفر التذكيرات — جرب تاني بعد شويه.');
       }
     }
     paint(); btn.disabled = false;
@@ -457,10 +457,10 @@ function renderAdhkar(kind){
   let prog = store.get(adhkarDoneKey(kind), {});
   const totalLeft = items.reduce((s,it)=> s + Math.max(0, it.count - (prog[it.id]||0)), 0);
   h(`<a class="back" href="#home">${ic('back',16)} الرئيسية</a><h2 class="page-title">${title}</h2>
-     <div class="muted">اضغطي على الزرار بعد كل مرة. التقدم بيتحفظ على جهازك وبيشتغل أوفلاين.</div>
+     <div class="muted">اضغط على الزرار بعد كل مرة. التقدم بيتحفظ على جهازك وبيشتغل أوفلاين.</div>
      <div id="dhikr-list"></div>
      <div style="text-align:center;margin-top:14px">
-       ${totalLeft===0? '<div class="score-line">ما شاء الله، خلصتي وردك النهارده ✓</div>' : ''}
+       ${totalLeft===0? '<div class="score-line">ما شاء الله، خلصت وردك النهارده ✓</div>' : ''}
        <button class="btn" id="reset-dhikr">إعادة من الأول</button>
      </div>`);
   const list = document.getElementById('dhikr-list');
@@ -496,7 +496,7 @@ function renderAdhkar(kind){
 function normAr(t){ return (t||'').replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي'); }
 function renderDuas(){
   h(`<a class="back" href="#home">${ic('back',16)} الرئيسية</a><h2 class="page-title">${ic('hands')} أدعية</h2>
-     <input class="search-box" id="dua-q" placeholder="ابحثي في الأدعية…" />
+     <input class="search-box" id="dua-q" placeholder="ابحث في الأدعية…" />
      <div id="dua-list"></div>`);
   const list = document.getElementById('dua-list');
   function draw(q){
@@ -686,9 +686,9 @@ function wirePlayers(root, meta){
 function renderQuranRead(){
   const bm = store.get('bookmark', null);
   h(`<a class="back" href="#home">${ic('back',16)} الرئيسية</a><h2 class="page-title">${ic('book')} ورد القراءة</h2>
-     <div class="muted">المصحف كامل متاح أوفلاين. دوسي على أي آية عشان تعلمي مكان وقوفك.</div>` +
-     (bm? `<div class="card resume-card" id="resume">آخر وقوف: <b>${esc(cleanName(surah(bm.s).name))}</b> — آية ${bm.a} (دوسي للمتابعة)</div>` : '') +
-     `<input id="surah-search" class="search-box" placeholder="ابحثي عن سورة…">` +
+     <div class="muted">المصحف كامل متاح أوفلاين. دوس على أي آية عشان تعلّم مكان وقوفك.</div>` +
+     (bm? `<div class="card resume-card" id="resume">آخر وقوف: <b>${esc(cleanName(surah(bm.s).name))}</b> — آية ${bm.a} (دوس للمتابعة)</div>` : '') +
+     `<input id="surah-search" class="search-box" placeholder="ابحث عن سورة…">` +
      `<div id="surah-list">` +
      QURAN.map(s=>`<div class="list-item" data-s="${s.n}" data-name="${esc(cleanName(s.name))} ${esc(s.en)}">
        <div><div class="nm">${bm&&bm.s===s.n?'• ':''}${esc(cleanName(s.name))}</div><div class="meta">${s.a.length} آيات</div></div>
@@ -714,7 +714,7 @@ function renderSurah(n){
        <button class="btn" id="font-plus">ع+</button>
        <button class="btn ${night?'teal':''}" id="night-toggle">وضع ليلي</button>
      </div>
-     <div class="muted">${s.a.length} آيات — دوسي على آية لتحديد مكان الوقوف</div>
+     <div class="muted">${s.a.length} آيات — دوس على آية لتحديد مكان الوقوف</div>
      <div class="card ${night?'night':''}"><div class="quran-text" style="font-size:${fontSize}px">` +
      (n!==1 && n!==9? `<div class="bism">${BISM_DISPLAY}</div>` : '') +
      s.a.map(a=>`<span class="ay ${bm&&bm.s===n&&bm.a===a[0]?'marked':''}" data-ay="${a[0]}">${esc(a[1])} <span class="ayah-num">﴿${a[0]}﴾</span></span>`).join(' ') +
@@ -750,7 +750,7 @@ async function renderQuranAudio(){
        return `<button class="sheikh ${r.id===rid?'on':''}" data-rec="${r.id}">${ph}<span class="sheikh-name">${esc(r.name)}</span></button>`;
      }).join('') +
      `</div>
-     <div class="notice">${esc(CONTENT.audio.note)}<br>اضغطي ⬇ تحميل عشان السورة تشتغل أوفلاين. التشغيل بيكمل في الخلفية حتى لو قفلتي التطبيق، وبيقف لما توقفيه انتي بس.</div>
+     <div class="notice">${esc(CONTENT.audio.note)}<br>اضغط ⬇ تحميل عشان السورة تشتغل أوفلاين. التشغيل بيكمل في الخلفية حتى لو قفلت التطبيق، وبيقف لما توقفه انت بس.</div>
      <div id="surah-list" class="muted">بنجهز القايمة…</div>`);
   view.querySelectorAll('[data-rec]').forEach(b=> b.onclick=()=>{ store.set('reciter', b.dataset.rec); renderQuranAudio(); });
   const cached = await cachedSet();
@@ -772,7 +772,7 @@ async function renderQuranAudio(){
       const c = await caches.open('zamzam-audio'); await c.put(audioUrl(rid, n), res);
       toast('اتحملت للأوفلاين ✓'); renderQuranAudio();
     }catch(e){ b.disabled=false; b.textContent='⬇ تحميل';
-      toast(navigator.onLine? 'التحميل فشل، جربي تاني' : 'مفيش نت — التحميل محتاج اتصال'); }
+      toast(navigator.onLine? 'التحميل فشل، جرب تاني' : 'مفيش نت — التحميل محتاج اتصال'); }
   });
 }
 
@@ -788,7 +788,7 @@ function renderGames(){
        <div class="score-line" style="font-size:22px">${p} نقطة</div>
        ${next? `<div class="muted">فاضل ${next.pts-p} نقطة على وسام ${next.name}</div>
        <div class="progress" style="margin:8px auto;max-width:280px"><i style="width:${pct}%"></i></div>`
-       : '<div class="score-line">كسبتي كل الأوسمة! ✓</div>'}
+       : '<div class="score-line">كسبت كل الأوسمة! ✓</div>'}
      </div>
      <div class="badge-row">` +
      BADGES.map(b=>`<div class="ach ${p>=b.pts?'earned':''}">${b.name} — ${b.pts} ${p>=b.pts?'✓':''}</div>`).join('') +
@@ -829,7 +829,7 @@ function renderGameAyahCurated(){
 }
 
 function renderGameAyah(){
-  // لو فيه أسئلة مُنُسَّقة في CONTENT.verseComplete استخدميها، غير كده ولّدي سؤال من جزء عمّ (نص Tanzil متحقق)
+  // لو فيه أسئلة مُنُسَّقة في CONTENT.verseComplete استخدميها، غير كده ولّد سؤال من جزء عمّ (نص Tanzil متحقق)
   if(CONTENT.verseComplete && CONTENT.verseComplete.length){ return renderGameAyahCurated(); }
   const pool = QURAN.filter(s=>s.n>=78 && s.a.length>=3);
   const s = pool[Math.floor(Math.random()*pool.length)];
@@ -872,7 +872,7 @@ function renderGameQuiz(){
          <div class="card" style="text-align:center"><div style="font-size:44px">${ic(score>=qs.length/2?'star':'beads',44)}</div>
          <h3>خلصت الجولة!</h3>
          <div class="score-line">نتيجتك: ${score} من ${qs.length}</div>
-         <button class="btn teal" id="again">العبي تاني</button>
+         <button class="btn teal" id="again">العب تاني</button>
          <a class="btn" href="#games">رجوع للألعاب</a></div>`);
       document.getElementById('again').onclick = renderGameQuiz;
       return;
@@ -986,12 +986,12 @@ function renderSettingsCard(){
       <button class="btn" id="name-save-settings">حفظ</button>
     </div></div>
   <div class="card"><h3>التذكيرات والإشعارات</h3>
-    <div class="muted" style="line-height:1.9">ورد النهارده وتذكير الجمعة بيظهروا لكي على الصفحة الرئيسية كل ما تفتحي التطبيق (شغالين أوفلاين ١٠٠٪).<br>
-    على اللابتوب (كروم أو إيدج): الإشعارات بتشتغل من المتصفح مباشرة من غير تثبيت — دوسي "تفعيل الإشعارات" ووافقي على الإذن.<br>
+    <div class="muted" style="line-height:1.9">ورد النهارده وتذكير الجمعة بيظهروا لك على الصفحة الرئيسية كل ما تفتح التطبيق (شغالين أوفلاين ١٠٠٪).<br>
+    على اللابتوب (كروم أو إيدج): الإشعارات بتشتغل من المتصفح مباشرة من غير تثبيت — دوس "تفعيل الإشعارات" ووافق على الإذن.<br>
     على الموبايل: محتاجة التطبيق متثبت على الشاشة الرئيسية <bdi dir="ltr">(Add to Home Screen)</bdi> و<bdi dir="ltr">iOS 16.4</bdi> أو أحدث للآيفون. حالة الإشعارات عندك: <b>${notifStatus()}</b></div>
     <div class="audio-row">
       <button class="btn teal" id="notif-enable">تفعيل الإشعارات</button>
-      <button class="btn" id="notif-test">جرّبي إشعار</button>
+      <button class="btn" id="notif-test">جرّب إشعار</button>
     </div>
     <div class="muted" style="margin-top:10px">نص تذكير الجمعة (قابل للتعديل):</div>
     <textarea id="friday-text" class="search-box" rows="3">${esc(store.get('friday-text', FRIDAY_DEFAULT))}</textarea>
@@ -1022,7 +1022,7 @@ function renderTasbih(){
   const cur = store.get('tasbih:current', {dhikr: TASBIH_LIST[0], count: 0, target: 33});
   const total = store.get('tasbih:total:'+day, 0);
   h(`<a class="back" href="#home">${ic('back',16)} الرئيسية</a><h2 class="page-title">${ic('beads')} السبحة الإلكترونية</h2>
-     <div class="muted">العدّاد بيتحفظ على جهازك حتى لو قفلتي التطبيق. مجموع النهارده: ${total}</div>
+     <div class="muted">العدّاد بيتحفظ على جهازك حتى لو قفلت التطبيق. مجموع النهارده: ${total}</div>
      <div class="badge-row" id="dhikr-row">` +
      TASBIH_LIST.map(t=>`<button class="btn ${t===cur.dhikr?'teal':''}" data-dhikr="${esc(t)}">${esc(t)}</button>`).join('') +
      `</div>
@@ -1069,7 +1069,7 @@ function renderAbout(){
     if(!('Notification' in window)){ toast('المتصفح مش بيدعم إشعارات'); return; }
     if(window.ZamzamPush && window.ZamzamPush.pushSupported()){
       try{ const r2 = await window.ZamzamPush.enable(); toast(r2 && r2.status==='blocked' ? 'الإشعارات متوقفة على الجهاز ده' : 'الإشعارات اتفعلت ✓'); }
-      catch(e){ const iosDev=/iP(hone|ad|od)/.test(navigator.userAgent||''); toast(iosDev ? 'الإذن ماتاخدش — فعّلي الإشعارات للتطبيق من إعدادات الآيفون' : 'الإذن ماتاخدش — فعّلي الإشعارات للموقع من إعدادات المتصفح (أيقونة القفل جنب الرابط)'); }
+      catch(e){ const iosDev=/iP(hone|ad|od)/.test(navigator.userAgent||''); toast(iosDev ? 'الإذن ماتاخدش — فعّل الإشعارات للتطبيق من إعدادات الآيفون' : 'الإذن ماتاخدش — فعّل الإشعارات للموقع من إعدادات المتصفح (أيقونة القفل جنب الرابط)'); }
     } else {
       const p = await Notification.requestPermission();
       toast(p==='granted'? 'الإشعارات اتفعلت ✓' : 'الإذن ماتاخدش — فعّليها من إعدادات المتصفح');
@@ -1078,14 +1078,14 @@ function renderAbout(){
   };
   const nt = document.getElementById('notif-test');
   if(nt) nt.onclick = async ()=>{
-    if(!('Notification' in window) || Notification.permission!=='granted'){ toast('فعّلي الإشعارات الأول'); return; }
+    if(!('Notification' in window) || Notification.permission!=='granted'){ toast('فعّل الإشعارات الأول'); return; }
     const opts = {body: dailyWird().text, icon:'icon-192.png', badge:'icon-192.png'};
     try{
       if('serviceWorker' in navigator){ const reg = await navigator.serviceWorker.ready; await reg.showNotification('زمزم', opts); }
       else new Notification('زمزم', opts);
-      toast('لو مظهرش إشعار فوق، بصّي في مركز الإشعارات');
+      toast('لو مظهرش إشعار فوق، بصّ في مركز الإشعارات');
     }catch(e){
-      try{ new Notification('زمزم', opts); toast('لو مظهرش إشعار فوق، بصّي في مركز الإشعارات'); }
+      try{ new Notification('زمزم', opts); toast('لو مظهرش إشعار فوق، بصّ في مركز الإشعارات'); }
       catch(e2){ toast('حصل خطأ في الإشعار'); }
     }
   };
@@ -1097,12 +1097,12 @@ function renderAbout(){
       try{
         window.__zamzamInstallPrompt.prompt();
         const ch = await window.__zamzamInstallPrompt.userChoice;
-        toast(ch && ch.outcome==='accepted' ? 'التثبيت بدأ ✓' : 'ماشي — الخطوات فوق لو حبيتي تثبتي بعدين');
+        toast(ch && ch.outcome==='accepted' ? 'التثبيت بدأ ✓' : 'ماشي — الخطوات فوق لو حبيت تثبت بعدين');
         window.__zamzamInstallPrompt = null;
-      }catch(e){ toast('من قائمة ⋮ في كروم اختاري "تثبيت التطبيق"'); }
+      }catch(e){ toast('من قائمة ⋮ في كروم اختار "تثبيت التطبيق"'); }
       ib.disabled = false;
     } else {
-      toast('من قائمة ⋮ في كروم على أندرويد اختاري "تثبيت التطبيق" أو "Add to Home screen"');
+      toast('من قائمة ⋮ في كروم على أندرويد اختار "تثبيت التطبيق" أو "Add to Home screen"');
     }
   };
   const ns2 = document.getElementById('name-save-settings');
@@ -1205,8 +1205,8 @@ async function firstRun(){
       <div class="muted">أول مرة بنحمل فيها كل المحتوى عشان التطبيق يشتغل أوفلاين بالكامل بعدها.</div>
       <div class="progress" style="margin:18px auto;max-width:300px"><i id="setup-bar" style="width:0%"></i></div>
       <div id="setup-step" class="muted"></div>
-      <button class="btn teal" id="start-app" style="display:none;margin-top:16px">ابدأي رحلتك</button>
-      <div class="notice" style="text-align:right;margin-top:18px">ملحوظة: صوت القرآن حجمه كبير، فكل سورة بتحمليها لوحدها بزرار ⬇ لما تحبي.</div>
+      <button class="btn teal" id="start-app" style="display:none;margin-top:16px">ابدأ رحلتك</button>
+      <div class="notice" style="text-align:right;margin-top:18px">ملحوظة: صوت القرآن حجمه كبير، فكل سورة بتحمّلها لوحدها بزرار ⬇ لما تحب.</div>
     </div>`);
   const bar = document.getElementById('setup-bar'), step = document.getElementById('setup-step');
   for(let i=0;i<steps.length;i++){
@@ -1235,7 +1235,7 @@ fetch('quran-full.json').then(r=>r.json()).then(q=>{
   if(!store.get('setup-v1', false) && (!location.hash || location.hash==='#home')) firstRun();
   else route();
 }).catch(()=>{
-  view.innerHTML='<div class="notice">حصلت مشكلة في تحميل البيانات. افتحي التطبيق تاني.</div><div style="text-align:center;margin-top:12px"><button class="btn teal" id="boot-retry">حاول تاني</button></div>';
+  view.innerHTML='<div class="notice">حصلت مشكلة في تحميل البيانات. افتح التطبيق تاني.</div><div style="text-align:center;margin-top:12px"><button class="btn teal" id="boot-retry">حاول تاني</button></div>';
   const brb = document.getElementById('boot-retry');
   if(brb) brb.onclick = async ()=>{
     brb.disabled = true; brb.textContent = 'لحظة…';
