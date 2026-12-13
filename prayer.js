@@ -1,7 +1,13 @@
 /* ============================================================
-   Zamzam v41 - prayer times screen (#prayer)
+   Zamzam v44 - prayer times screen (#prayer)
    Times: AlAdhan API (https://aladhan.com), calculated for the user's own
    location. Cached in localStorage so the screen works offline.
+
+   v44 adds an OPT-IN automatic location refresh (off by default, per device):
+   when it is on and the browser already allows location, the app re-detects
+   the place every time it is opened (at most once per 10 minutes), updates
+   the prayer times, and re-syncs the prayer reminders if they are enabled.
+   Nothing changes for anyone who does not turn it on.
    Classic script, no dependencies.
    ============================================================ */
 (function(){
@@ -25,6 +31,35 @@ const PRAYER_ROWS = [
   ['Fajr','الفجر'],['Sunrise','الشروق'],['Dhuhr','الظهر'],['Asr','العصر'],['Maghrib','المغرب'],['Isha','العشاء']
 ];
 let _prayerTick = null;
+
+/* ---- automatic location refresh (v44) ---- */
+const AUTO_KEY = 'auto-loc';          // per-device opt-in, default OFF
+const LOCMETA_KEY = 'loc-meta';       // {src:'auto'|'geo'|'manual', at, lastAutoAt, perm}
+const GEO_OK_KEY = 'geo-ok';          // last time geolocation actually worked
+const PREFS_PENDING_KEY = 'prefs-pending';
+const AUTO_MIN_MS = 10*60*1000;       // at most one silent check per 10 minutes
+const MOVE_KM = 3;                    // ignore GPS jitter under 3 km
+/* small built-in city table so the place can be named offline, with no extra
+   network call. Used only for the label; the times still come from the coords. */
+const CITIES = [
+  ['جدة',21.4858,39.1925],['مكة المكرمة',21.3891,39.8579],['المدينة المنورة',24.5247,39.5692],
+  ['الرياض',24.7136,46.6753],['الدمام',26.4207,50.0888],['الخبر',26.2794,50.2083],
+  ['الطائف',21.2703,40.4158],['أبها',18.2164,42.5053],['تبوك',28.3835,36.5662],
+  ['بريدة',26.3260,43.9750],['حائل',27.5114,41.7208],['جيزان',16.8892,42.5511],
+  ['نجران',17.4917,44.1322],['ينبع',24.0895,38.0618],['الهفوف',25.3833,49.5833],
+  ['الجبيل',27.0174,49.6225],['الخرج',24.1483,47.3050],['سكاكا',29.9697,40.2064],
+  ['القاهرة',30.0444,31.2357],['الجيزة',30.0131,31.2089],['الإسكندرية',31.2001,29.9187],
+  ['حلوان',29.8414,31.3008],['المعادي',29.9602,31.2569],['طنطا',30.7885,31.0019],
+  ['المنصورة',31.0409,31.3785],['الزقازيق',30.5877,31.5020],['دمياط',31.4165,31.8133],
+  ['بورسعيد',31.2653,32.3019],['الإسماعيلية',30.5965,32.2715],['السويس',29.9668,32.5498],
+  ['الفيوم',29.3084,30.8428],['بني سويف',29.0661,31.0994],['المنيا',28.1099,30.7503],
+  ['أسيوط',27.1809,31.1837],['سوهاج',26.5591,31.6957],['قنا',26.1551,32.7160],
+  ['الأقصر',25.6872,32.6396],['أسوان',24.0889,32.8998],['الغردقة',27.2579,33.8116],
+  ['شرم الشيخ',27.9158,34.3300],['مرسى مطروح',31.3543,27.2373],
+  ['دبي',25.2048,55.2708],['أبوظبي',24.4539,54.3773],['الدوحة',25.2854,51.5310],
+  ['الكويت',29.3759,47.9774],['المنامة',26.2285,50.5860],['مسقط',23.5880,58.3829],
+  ['عمّان',31.9539,35.9106],['بيروت',33.8938,35.5018],['الخرطوم',15.5007,32.5599]
+];
 
 function pAr(n){ return String(n).replace(/\d/g, d=>'٠١٢٣٤٥٦٧٨٩'[d]); }
 function pMethodName(id){ const m = PRAYER_METHODS.find(x=>x.id===id); return m? m.name : ('طريقة رقم '+id); }
@@ -108,9 +143,168 @@ function pCountdown(sec){
 }
 function pAddDay(y,m,d,n){ const dt = new Date(Date.UTC(y,m-1,d+n)); return {y:dt.getUTCFullYear(), m:dt.getUTCMonth()+1, d:dt.getUTCDate()}; }
 
+/* ---------- place label + automatic refresh helpers ---------- */
+function pMeta(){ return store.get(LOCMETA_KEY, null) || {}; }
+function pMergeMeta(o){ store.set(LOCMETA_KEY, Object.assign({}, pMeta(), o)); }
+function pDistKm(lat1,lon1,lat2,lon2){
+  const R=6371, rad=Math.PI/180;
+  const dLat=(lat2-lat1)*rad, dLon=(lon2-lon1)*rad;
+  const a=Math.sin(dLat/2)**2 + Math.cos(lat1*rad)*Math.cos(lat2*rad)*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.sqrt(a));
+}
+function pNearestCity(lat, lon, maxKm){
+  if(lat==null || lon==null) return null;
+  let best=null, bd=1e9;
+  CITIES.forEach(c=>{ const d=pDistKm(lat,lon,c[1],c[2]); if(d<bd){ bd=d; best=c[0]; } });
+  return (best && bd <= (maxKm||100)) ? {name:best, km:Math.round(bd)} : null;
+}
+function pWhen(ts){
+  if(!ts) return '';
+  const d = new Date(ts), now = new Date();
+  const sameDay = d.toDateString() === now.toDateString();
+  const yest = new Date(now.getTime()-864e5).toDateString() === d.toDateString();
+  const hm = pFmt12(String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'));
+  if(sameDay) return 'النهارده '+hm;
+  if(yest) return 'امبارح '+hm;
+  return pAr(d.getDate())+'/'+pAr(d.getMonth()+1)+' '+hm;
+}
+/* what the card shows as the place: never claim "current location" for a
+   place that was detected days ago and never refreshed. */
+function pLocLabel(loc){
+  if(!loc) return '';
+  if(loc.city) return loc.city + (loc.country? '، '+loc.country : '');
+  const near = pNearestCity(loc.lat, loc.lon, 100);
+  return near? near.name : 'مكان محدد من الجهاز';
+}
+function pLocSub(loc){
+  const m = pMeta();
+  const bits = [];
+  if(m.at) bits.push('آخر تحديث: '+pWhen(m.at));
+  if(m.src==='auto') bits.push('تحديد تلقائي');
+  else if(m.src==='geo') bits.push('من زرار «استخدم موقعي»');
+  else if(m.src==='manual') bits.push('كتبتيه بنفسك');
+  if(loc && loc.lat==null && loc.city) return bits.join(' · ');
+  if(m.perm==='denied') bits.push('إذن الموقع مقفول');
+  return bits.join(' · ');
+}
+function pAutoOn(){ return store.get(AUTO_KEY, false) === true; }
+function pSetAuto(on){ store.set(AUTO_KEY, !!on); }
+function pPermState(){
+  return new Promise(res=>{
+    let settled = false;
+    const done = v=>{ if(!settled){ settled=true; res(v); } };
+    setTimeout(()=>done('unknown'), 3000);
+    try{
+      if(navigator.permissions && navigator.permissions.query){
+        navigator.permissions.query({name:'geolocation'}).then(s=>done((s && s.state) || 'unknown')).catch(()=>done('unknown'));
+        return;
+      }
+    }catch(e){}
+    done('unknown');
+  });
+}
+function pGeoOnce(){
+  return new Promise(res=>{
+    if(!navigator.geolocation) return res({err:'unsupported'});
+    let done = false;
+    const finish = v=>{ if(!done){ done=true; res(v); } };
+    const to = setTimeout(()=>finish({err:'timeout'}), 13000);
+    try{
+      navigator.geolocation.getCurrentPosition(
+        pos=>{ clearTimeout(to); finish({lat:+pos.coords.latitude.toFixed(4), lon:+pos.coords.longitude.toFixed(4)}); },
+        err=>{ clearTimeout(to); const c = err && err.code; finish({err: c===1? 'denied' : (c===3? 'timeout':'unavailable')}); },
+        {timeout:12000, maximumAge:5*60*1000, enableHighAccuracy:false}
+      );
+    }catch(e){ clearTimeout(to); finish({err:'unsupported'}); }
+  });
+}
+/* Commit a place only when its times can actually be loaded, so an offline
+   moment never leaves the screen with a place and no times. */
+async function pCommitLoc(nl, src){
+  if(!nl.method) nl.method = pDefaultMethod(nl);
+  const now = new Date();
+  const days = await pGetMonth(nl, now.getFullYear(), now.getMonth()+1);
+  if(!days) return {ok:false, reason:'offline'};
+  if(days[0] && days[0].tz) nl.tz = days[0].tz;
+  store.set('prayer-loc', nl);
+  store.set(LOCMETA_KEY, {src, at: Date.now(), lastAutoAt: src==='auto'? Date.now() : (pMeta().lastAutoAt||0), perm: pMeta().perm||'', check:''});
+  renderPrayerBody(nl);
+  const sync = await pSyncReminders(nl);
+  return {ok:true, sync};
+}
+/* If prayer reminders are enabled on this device, move them to the new place
+   too. Otherwise the times on screen would say Jeddah while the notifications
+   still fired for Cairo. */
+async function pSyncReminders(loc){
+  const P = window.ZamzamPush;
+  if(!P || !P.savePrayerPrefs || !loc) return {skipped:true};
+  const pp = store.get('prayer-prefs', null) || {};
+  const anyPrayer = !!(pp.prayers && Object.keys(pp.prayers).some(k=>pp.prayers[k]));
+  if(!store.get('adhan-on', false) && !anyPrayer) return {skipped:true};
+  const body = {
+    prayers: (pp.prayers && anyPrayer)? pp.prayers : {fajr:true,dhuhr:true,asr:true,maghrib:true,isha:true},
+    method: loc.method,
+    timezone: loc.tz || (Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Cairo')
+  };
+  if(loc.lat!=null && loc.lon!=null){ body.lat = loc.lat; body.lon = loc.lon; }
+  else { body.city = loc.city; body.country = loc.country; }
+  if(pp.dailyReminder === false) body.dailyReminder = false;
+  try{
+    const r = await P.savePrayerPrefs(body);
+    if(r && r.status === 'saved'){
+      pp.lat = loc.lat; pp.lon = loc.lon; pp.city = loc.city; pp.country = loc.country;
+      store.set('prayer-prefs', pp); store.set(PREFS_PENDING_KEY, false);
+      return {ok:true};
+    }
+    store.set(PREFS_PENDING_KEY, true);
+    return {ok:false, status:(r && r.status) || 'error'};
+  }catch(e){ store.set(PREFS_PENDING_KEY, true); return {ok:false, error:'network'}; }
+}
+/* The automatic check itself: only runs when the person turned it on. */
+let _autoBusy = false;
+async function pAutoRefresh(reason){
+  if(_autoBusy || !pAutoOn()) return;
+  const m = pMeta();
+  if(reason !== 'force' && m.lastAutoAt && (Date.now()-m.lastAutoAt) < AUTO_MIN_MS) return;
+  _autoBusy = true;
+  try{
+    const perm = await pPermState();
+    if(perm === 'denied'){ pMergeMeta({perm:'denied'}); return; }
+    const hadFix = !!store.get(GEO_OK_KEY, 0);
+    if(perm !== 'granted' && !hadFix) return;   // never nag people who never allowed it
+    const g = await pGeoOnce();
+    if(g.err){
+      if(g.err === 'denied') pMergeMeta({perm:'denied'});
+      pMergeMeta({lastAutoAt: Date.now(), check: g.err === 'denied'? '' : 'failed'});
+      return;
+    }
+    store.set(GEO_OK_KEY, Date.now());
+    const cur = pGetLoc();
+    const moved = !cur || cur.lat==null || cur.lon==null || pDistKm(cur.lat, cur.lon, g.lat, g.lon) > MOVE_KM;
+    if(!moved){
+      pMergeMeta({src:'auto', at: (m.at || Date.now()), lastAutoAt: Date.now(), perm:'granted', check:''});
+      return;
+    }
+    const keepMethod = !!(cur && cur.methodManual);
+    const nl = {lat:g.lat, lon:g.lon, city:'', country:'', method: keepMethod? cur.method : pDefaultMethod({lat:g.lat, lon:g.lon})};
+    if(keepMethod) nl.methodManual = true;
+    const r = await pCommitLoc(nl, 'auto');
+    pMergeMeta({lastAutoAt: Date.now(), perm:'granted', moved: !!r.ok, reason: r.reason || '',
+                check: r.ok? '' : (r.reason === 'offline'? 'offline' : 'failed')});
+    if(r.ok && location.hash.replace('#','') === 'prayer') renderPrayer();
+  } finally { _autoBusy = false; }
+}
+
 function renderPrayer(){
   const loc = pGetLoc();
-  const cityTxt = loc && (loc.city || (loc.lat!=null? 'موقعك الحالي' : ''));
+  const auto = pAutoOn();
+  const meta = pMeta();
+  const autoDenied = auto && meta.perm==='denied';
+  const autoLabel = autoDenied? 'التحديد التلقائي (محتاج إذن)' : (auto? 'التحديد التلقائي شغال ✓' : 'شغّل التحديد التلقائي');
+  const autoHint = meta.perm==='denied'
+    ? 'إذن الموقع مقفول للتطبيق. فعّله من إعدادات الآيفون: الخصوصية ← خدمات الموقع ← سفاري (أو تطبيق زمزم) ← أثناء استخدام التطبيق.'
+    : (auto? 'شغال: كل مرة تفتح التطبيق بيتأكد من مكانك ويظبط المواعيد لو اتغيرت. مش بيشتغل والتطبيق مقفول.'
+           : 'مقفول. لو شغّلته، التطبيق هيحدد مكانك كل مرة تفتحه ويظبط المواعيد لوحدها، بشرط إذن الموقع يكون مسموح.');
   h(`<a class="back" href="#home">${ic('back',16)} الرئيسية</a>
     <h2 class="page-title">${ic('moon')} مواعيد الصلاة</h2>
     <div id="prayer-body"><div class="card"><div class="muted">${loc? 'بنجيب المواعيد…' : 'اختار مكانك عشان نعرض مواعيد الصلاة بتاعتك.'}</div></div></div>
@@ -126,8 +320,10 @@ function renderPrayer(){
       <div class="muted" style="line-height:1.9">المواعيد بتتحسب حسب مكان كل شخص. ممكن تسمح للتطبيق بتحديد موقعك، أو اكتب المدينة والدولة.</div>
       <div class="audio-row" style="flex-wrap:wrap;gap:8px">
         <button class="btn teal" id="pr-geo">استخدم موقعي</button>
+        <button class="btn ${auto && !autoDenied?'teal':''}" id="pr-auto">${autoLabel}</button>
       </div>
-      <div class="audio-row" style="flex-wrap:wrap;gap:8px">
+      <div class="muted" id="pr-auto-hint" style="font-size:12px;margin-top:4px">${esc(autoHint)}</div>
+      <div class="audio-row" style="flex-wrap:wrap;gap:8px;margin-top:8px">
         <input id="pr-city" class="search-box" maxlength="60" placeholder="المدينة" value="${esc(loc&&loc.city||'')}" />
         <input id="pr-country" class="search-box" maxlength="60" placeholder="الدولة" value="${esc(loc&&loc.country||'')}" />
         <button class="btn" id="pr-save">عرض</button>
@@ -136,43 +332,82 @@ function renderPrayer(){
       <select id="pr-method" class="search-box" style="width:100%">${PRAYER_METHODS.map(m=>`<option value="${m.id}" ${loc&&loc.method===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}</select>
       <div class="muted" id="pr-status" style="font-size:12px;margin-top:6px"></div>
     </div>
-    <div class="muted" style="font-size:12px;line-height:1.9;margin:6px 4px 20px">المواعيد من موقع AlAdhan (aladhan.com) وبتتحفظ على جهازك فتفتح من غير نت. </div>
+    <div class="muted" style="font-size:12px;line-height:1.9;margin:6px 4px 20px">المواعيد من موقع AlAdhan (aladhan.com) وبتتحفظ على جهازك فتفتح من غير نت.${auto? ' التحديد التلقائي بيستخدم موقع الجهاز لما الإذن مسموح.':''}</div>
     ${ADHAN_ENABLED? `<div class="muted" style="font-size:12px;line-height:1.9;margin:0 4px 20px">تنبيهات الصلوات بتتشغّل من كارت "الأذان" فوق: اضغط "تشغيل الأذان".<br><button class="btn" id="pr-goto-adhan" style="margin-top:6px">↑ روح لتشغيل الأذان</button></div>`:''}`);
   const g=document.getElementById('pr-goto-adhan'); if(g) g.onclick=()=>{const c=document.getElementById('adhan-card'); if(c) c.scrollIntoView({behavior:'smooth',block:'start'});};
 
   const status = document.getElementById('pr-status');
   const methodEl = document.getElementById('pr-method');
-  const saveLoc = (nl)=>{
-    store.set('prayer-loc', nl);
-    renderPrayerBody(nl);
-  };
-  document.getElementById('pr-geo').onclick = ()=>{
-    if(!navigator.geolocation){ status.textContent = 'المتصفح مش بيدعم تحديد الموقع، اكتب المدينة والدولة.'; return; }
+  const setStatus = (t)=>{ const el = document.getElementById('pr-status'); if(el) el.textContent = t; };
+  document.getElementById('pr-geo').onclick = async ()=>{
     status.textContent = 'بنحدد موقعك…';
-    navigator.geolocation.getCurrentPosition(pos=>{
-      const nl = {lat:+pos.coords.latitude.toFixed(4), lon:+pos.coords.longitude.toFixed(4), city:'', country:''};
-      nl.method = pDefaultMethod(nl);
-      methodEl.value = String(nl.method);
-      status.textContent = 'تم تحديد موقعك ✓';
-      saveLoc(nl);
-    }, ()=>{ status.textContent = 'مقدرناش نحدد الموقع (الإذن اترفض أو مش متاح). اكتب المدينة والدولة.'; }, {timeout: 12000, maximumAge: 600000});
+    const g = await pGeoOnce();
+    if(g.err){
+      status.textContent = g.err==='denied'
+        ? 'الموقع مرفوض للتطبيق. فعّل إذن الموقع من إعدادات الآيفون وجرب تاني، أو اكتب المدينة والدولة.'
+        : (g.err==='unsupported'? 'المتصفح مش بيدعم تحديد الموقع، اكتب المدينة والدولة.' : 'مقدرناش نحدد الموقع. جرب تاني أو اكتب المدينة والدولة.');
+      return;
+    }
+    store.set(GEO_OK_KEY, Date.now());
+    const nl = {lat:g.lat, lon:g.lon, city:'', country:'', method: pDefaultMethod({lat:g.lat, lon:g.lon})};
+    const r = await pCommitLoc(nl, 'geo');
+    if(!r.ok){ status.textContent = 'حددنا مكانك بس مفيش نت نجيب المواعيد الجديدة. جرب تاني لما النت يرجع.'; return; }
+    renderPrayer();
+    setStatus('اتحدد مكانك ✓ المواعيد اتظبطت على مكانك الحالي.');
   };
-  document.getElementById('pr-save').onclick = ()=>{
+  document.getElementById('pr-auto').onclick = async ()=>{
+    if(pAutoOn()){
+      pSetAuto(false);
+      pMergeMeta({lastAutoAt:0});
+      renderPrayer();
+      setStatus('اتوقف التحديد التلقائي. المكان الحالي هيفضل زي ما هو.');
+      return;
+    }
+    status.textContent = 'بنجهز التحديد التلقائي…';
+    const g = await pGeoOnce();
+    if(g.err){
+      pMergeMeta({perm: g.err==='denied'? 'denied' : (pMeta().perm||'')});
+      renderPrayer();
+      setStatus(g.err==='denied'
+        ? 'مقدرناش نشغّله: إذن الموقع مقفول. فعّله من إعدادات الآيفون: الخصوصية ← خدمات الموقع ← سفاري (أو تطبيق زمزم) ← أثناء استخدام التطبيق، وبعدها جرب تاني.'
+        : 'مقدرناش نحدد مكانك، فالتحديد التلقائي لسه مقفول. جرب تاني.');
+      return;
+    }
+    store.set(GEO_OK_KEY, Date.now());
+    pSetAuto(true);
+    const nl = {lat:g.lat, lon:g.lon, city:'', country:'', method: pDefaultMethod({lat:g.lat, lon:g.lon})};
+    const r = await pCommitLoc(nl, 'auto');
+    pMergeMeta({lastAutoAt: Date.now(), perm:'granted'});
+    renderPrayer();
+    setStatus(r.ok
+      ? 'التحديد التلقائي اتفعّل ✓ هيتظبط لوحده كل مرة تفتح التطبيق.'
+      : 'التحديد التلقائي اتفعّل، بس مفيش نت للمواعيد دلوقتي. هيتظبط أول ما تفتحي والنت شغال.');
+  };
+  document.getElementById('pr-save').onclick = async ()=>{
     const city = document.getElementById('pr-city').value.trim(), country = document.getElementById('pr-country').value.trim();
     if(!city || !country){ status.textContent = 'اكتب المدينة والدولة الاتنين.'; return; }
-    const nl = {lat:null, lon:null, city, country};
-    nl.method = pDefaultMethod(nl);
-    methodEl.value = String(nl.method);
-    status.textContent = '';
-    saveLoc(nl);
+    status.textContent = 'بنجيب المواعيد…';
+    const wasAuto = pAutoOn();
+    const nl = {lat:null, lon:null, city, country, method: pDefaultMethod({city, country})};
+    const r = await pCommitLoc(nl, 'manual');
+    if(!r.ok){ status.textContent = 'مقدرناش نجيب مواعيد المكان ده. اتأكد من اسم المدينة والدولة والنت.'; return; }
+    if(wasAuto) pSetAuto(false);
+    renderPrayer();
+    setStatus(wasAuto
+      ? 'اتحفظ المكان ✓ ووقفنا التحديد التلقائي لأنك كتبتي المدينة بنفسك. تقدر تشغّله تاني من الزرار.'
+      : 'اتحفظ المكان ✓');
   };
   methodEl.onchange = ()=>{
     const cur = pGetLoc();
     if(!cur){ status.textContent = 'اختار المكان الأول.'; return; }
-    cur.method = +methodEl.value; saveLoc(cur);
+    cur.method = +methodEl.value; cur.methodManual = true;
+    store.set('prayer-loc', cur);
+    renderPrayerBody(cur);
   };
   if(loc) renderPrayerBody(loc);
   if(ADHAN_ENABLED) pWireAdhanCard();
+  // retry a reminder sync that failed earlier (offline) once the app is open
+  if(store.get(PREFS_PENDING_KEY, false) && loc){ pSyncReminders(loc); }
 }
 
 async function renderPrayerBody(loc){
@@ -197,7 +432,14 @@ async function renderPrayerBody(loc){
   if(!today){ body.innerHTML = `<div class="card"><div class="muted">مفيش بيانات لليوم ده.</div></div>`; return; }
   const nd = pAddDay(now0.y, now0.m, now0.d, 1);
   const tomorrow = await dayData(nd.y, nd.m, nd.d);
-  const where = loc.city? (loc.city + (loc.country? '، '+loc.country : '')) : 'موقعك الحالي';
+  const where = pLocLabel(loc);
+  const sub = pLocSub(loc);
+  const m = pMeta();
+  const staleNote = (pAutoOn() && m.check === 'offline')
+    ? 'مفيش نت نتأكد من مكانك دلوقتي. المواعيد اللي تحت دي على آخر مكان محفوظ ('+where+')، وبتتظبط لوحدها أول ما تفتحي والنت شغال.'
+    : (pAutoOn() && m.check === 'failed')
+      ? 'معرفناش نحدد مكانك دلوقتي. المواعيد دي على آخر مكان محفوظ ('+where+').'
+      : '';
   const FIVE = ['Fajr','Dhuhr','Asr','Maghrib','Isha'];
 
   function nextInfo(){
@@ -215,6 +457,8 @@ async function renderPrayerBody(loc){
     const nowSec = pNowIn(tz).sec;
     body.innerHTML = `<div class="card pr-card">
       <div class="muted" style="text-align:center">${esc(where)}</div>
+      ${sub? `<div class="muted" style="text-align:center;font-size:11px;opacity:.75">${esc(sub)}</div>`:''}
+      ${staleNote? `<div class="pr-warn" style="font-size:11.5px;line-height:1.7;margin:6px 4px 0;padding:7px 9px;border-radius:10px;background:rgba(240,198,116,.12);color:#f0c674">${esc(staleNote)}</div>`:''}
       <div class="muted" style="text-align:center;font-size:12px">${pAr(today.g.split('-').reverse().join('/'))} · ${esc(pAr(today.h))}</div>
       ${info.k? `<div class="pr-next-box"><div class="muted">الصلاة الجاية: <b>${nm}</b>${info.tomorrow?' (بكرة)':''}</div><div class="pr-count" id="pr-count">${pCountdown(info.left)}</div></div>` : ''}
       ${rows}
@@ -295,7 +539,7 @@ function pWireAdhanCard(){
     try{
       const r = await P.enable();
       if(!r || r.status !== 'subscribed'){ st.textContent = 'مقدرناش نفعّل الإشعارات.'; tg.disabled = false; return; }
-      const body = {prayers:{fajr:true,dhuhr:true,asr:true,maghrib:true,isha:true}, method: loc.method, timezone: (Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Cairo')};
+      const body = {prayers:{fajr:true,dhuhr:true,asr:true,maghrib:true,isha:true}, method: loc.method, timezone: loc.tz || (Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Cairo')};
       if(loc.lat!=null && loc.lon!=null){ body.lat = loc.lat; body.lon = loc.lon; } else { body.city = loc.city; body.country = loc.country; }
       const pr = await P.savePrayerPrefs(body);
       if(!pr || pr.status !== 'saved'){ st.textContent = 'حصل خطأ في الحفظ، جرب تاني.'; tg.disabled = false; return; }
@@ -324,8 +568,15 @@ function pStartAdhanWatcher(){
     }
   }, 15000);
 }
-window.addEventListener('load', ()=>{ try{ pStartAdhanWatcher(); }catch(e){} });
+window.addEventListener('load', ()=>{
+  try{ pStartAdhanWatcher(); }catch(e){}
+  try{ pAutoRefresh('open'); }catch(e){}
+});
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState === 'visible'){ try{ pAutoRefresh('visible'); }catch(e){} }
+});
 if('serviceWorker' in navigator){ navigator.serviceWorker.addEventListener('message', e=>{ if(e.data && e.data.type==='adhan') pAutoAdhan(); }); }
 
 window.renderPrayer = renderPrayer; window.pAutoAdhan = pAutoAdhan; window.pPlayAdhan = pPlayAdhan;
+window.ZamzamPrayerLoc = {label: pLocLabel, sub: pLocSub, nearest: pNearestCity, autoOn: pAutoOn, meta: pMeta, refresh: pAutoRefresh};
 })();
