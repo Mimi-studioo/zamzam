@@ -918,11 +918,18 @@ function wirePrayerPrefs(){
   const cached = store.get('prayer-prefs', null);
   if(cached && cached.prayers) prefs = Object.assign(prefs, cached);
   const remBtn = document.getElementById('reminder-toggle');
+  /* v44: typing a city by hand is a manual choice, so it must not keep sending
+     old coordinates that were detected somewhere else. */
+  [cityEl, countryEl].forEach(el=>{ if(el) el.addEventListener('input', ()=>{ prefs.lat = null; prefs.lon = null; }); });
   const paint = ()=>{
     row.querySelectorAll('button[data-p]').forEach(b=> b.classList.toggle('teal', !!prefs.prayers[b.dataset.p]));
     remBtn.classList.toggle('teal', prefs.dailyReminder !== false);
     cityEl.value = prefs.city || ''; countryEl.value = prefs.country || '';
-    if(prefs.lat!=null && prefs.lon!=null) locEl.textContent = 'الموقع محدد من الجهاز.';
+    if(prefs.lat!=null && prefs.lon!=null){
+      const ZL = window.ZamzamPrayerLoc;
+      const near = (ZL && ZL.nearest)? ZL.nearest(prefs.lat, prefs.lon, 100) : null;
+      locEl.textContent = 'المكان المحفوظ: ' + (near? near.name : 'إحداثيات من الجهاز') + ' (اتحدد من الجهاز) — اكتب المدينة لو عايزة تغيّريه.';
+    }
     else if(prefs.city && prefs.country) locEl.textContent = 'المكان: ' + prefs.city + '، ' + prefs.country;
   };
   paint();
@@ -957,7 +964,22 @@ function wirePrayerPrefs(){
     try{
       const r = await P.savePrayerPrefs(body);
       if(r && r.status==='blocked'){ stEl.textContent = 'الإشعارات متوقفة على الجهاز ده.'; }
-      else if(r && r.status==='saved'){ store.set('prayer-prefs', prefs); stEl.textContent = 'اتحفظت تنبيهات الصلوات ✓'; }
+      else if(r && r.status==='saved'){
+        store.set('prayer-prefs', prefs); stEl.textContent = 'اتحفظت تنبيهات الصلوات ✓';
+        /* v44: keep the prayer-times screen on the same place as the reminders */
+        const ZL = window.ZamzamPrayerLoc;
+        const method = body.method || 3;
+        if(prefs.city && prefs.country){
+          store.set('prayer-loc', {lat:null, lon:null, city:prefs.city, country:prefs.country, method});
+          if(ZL && ZL.autoOn && ZL.autoOn()){
+            store.set('auto-loc', false);
+            stEl.textContent = 'اتحفظت تنبيهات الصلوات ✓ ووقفنا التحديد التلقائي لأنك كتبتي المدينة بنفسك.';
+          }
+        } else if(prefs.lat!=null && prefs.lon!=null){
+          store.set('prayer-loc', {lat:prefs.lat, lon:prefs.lon, city:'', country:'', method});
+        }
+        paint();
+      }
       else { stEl.textContent = 'حصل خطأ — جرب تاني.'; }
     }catch(e){ stEl.textContent = 'مفيش اتصال — جرب تاني.'; }
   };
